@@ -1,0 +1,283 @@
+<div class="clientes-container" (keydown)="handleKeydown($event)">
+  <div class="page-header">
+    <h1>Clientes</h1>
+  </div>
+
+  @if (loading()) {
+    <div class="loading">
+      <p>Cargando clientes...</p>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="error">
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  @if (mensajeExito()) {
+    <div class="success">
+      <p>{{ mensajeExito() }}</p>
+    </div>
+  }
+
+  @if (!loading() && !error() && paginacionData()) {
+    <div class="toolbar">
+      <div class="search-wrapper">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Buscar"
+          [ngModel]="terminoBusqueda()"
+          (ngModelChange)="terminoBusqueda.set($event); onBusquedaChange()">
+      </div>
+      <button class="btn-nuevo" (click)="abrirModalNuevo()">Nuevo</button>
+    </div>
+
+    <table class="clientes-table">
+      <thead>
+        <tr>
+          <th>Identificación</th>
+          <th>Nombre</th>
+          <th>Género</th>
+          <th>Edad</th>
+          <th>Dirección</th>
+          <th>Teléfono</th>
+          <th>Estado</th>
+          <th class="text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cliente of getClientesPaginaActual(); track cliente.clienteId) {
+          <tr>
+            <td>{{ cliente.identificacion }}</td>
+            <td>{{ cliente.nombre }}</td>
+            <td>{{ cliente.genero }}</td>
+            <td>{{ cliente.edad }}</td>
+            <td>{{ cliente.direccion }}</td>
+            <td>{{ cliente.telefono }}</td>
+            <td>
+              <span [class]="'estado-badge ' + (cliente.estado ? 'estado-activo' : 'estado-inactivo')">
+                {{ cliente.estado ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <button class="btn-editar" (click)="abrirModalEdicion(cliente)" title="Editar">
+                Editar
+              </button>
+              <button class="btn-reportes" (click)="navegarAReportes(cliente.clienteId)" title="Reportes">
+                Reportes
+              </button>
+              <button class="btn-cuentas" (click)="navegarACuentas(cliente.clienteId)" title="Cuentas">
+                Cuentas
+              </button>
+              <button class="btn-eliminar" (click)="abrirModalEliminar(cliente.clienteId)" title="Eliminar">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="loading">
+              {{ terminoBusqueda() ? 'No se encontraron clientes con ese criterio de búsqueda' : 'No se encontraron clientes' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (!loading() && !error() && paginacionData() && getTotalElementos() > 0) {
+    <div class="pagination-controls">
+      <div class="pagination-info">
+        Mostrando {{ getTotalElementos() > 0 ? (getPaginaActual() * getPageSize() + 1) : 0 }}
+        a {{ getTotalElementos() > 0 ? Math.min((getPaginaActual() + 1) * getPageSize(), getTotalElementos()) : 0 }}
+        de {{ getTotalElementos() }} registros
+      </div>
+      <div class="pagination-buttons">
+        <button
+          (click)="cambiarPagina(0)"
+          [disabled]="getPaginaActual() === 0">
+          Primera
+        </button>
+        <button
+          (click)="cambiarPagina(getPaginaActual() - 1)"
+          [disabled]="getPaginaActual() === 0">
+          Anterior
+        </button>
+        @for (page of getArrayPaginas(); track page) {
+          <button
+            (click)="cambiarPagina(page)"
+            [class.active]="getPaginaActual() === page">
+            {{ page + 1 }}
+          </button>
+        }
+        <button
+          (click)="cambiarPagina(getPaginaActual() + 1)"
+          [disabled]="getPaginaActual() === getTotalPaginas() - 1">
+          Siguiente
+        </button>
+        <button
+          (click)="cambiarPagina(getTotalPaginas() - 1)"
+          [disabled]="getPaginaActual() === getTotalPaginas() - 1">
+          Última
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Modal para nuevo/editar cliente -->
+  @if (mostrarModal()) {
+    <div class="modal-overlay" (click)="cerrarModalOverlay($event)">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>{{ tituloModal }}</h2>
+          <button class="btn-cerrar" (click)="cerrarModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="clienteForm" (ngSubmit)="guardarCliente()">
+          @if (mensajeErrorFormulario()) {
+            <div class="error-form">
+              <p>{{ mensajeErrorFormulario() }}</p>
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombre">Nombre *</label>
+              <input
+                type="text"
+                id="nombre"
+                formControlName="nombre"
+                placeholder="Ingrese el nombre">
+              @if (f['nombre'].invalid && f['nombre'].touched) {
+                <span class="error-text">Mínimo 2 caracteres requeridos</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="identificacion">Identificación *</label>
+              <input
+                type="text"
+                id="identificacion"
+                formControlName="identificacion"
+                placeholder="Ingrese la identificación"
+                [disabled]="modoEdicion()">
+              @if (f['identificacion'].invalid && f['identificacion'].touched) {
+                <span class="error-text">Requerido</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="genero">Género</label>
+              <select id="genero" formControlName="genero">
+                <option value="">Seleccione...</option>
+                <option value="MASCULINO">MASCULINO</option>
+                <option value="FEMENINO">FEMENINO</option>
+                <option value="OTRO">OTRO</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="edad">Edad *</label>
+              <input
+                type="number"
+                id="edad"
+                formControlName="edad"
+                placeholder="Ingrese la edad"
+                min="1">
+              @if (f['edad'].invalid && f['edad'].touched) {
+                <span class="error-text">Debe ser un número positivo</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="direccion">Dirección *</label>
+              <input
+                type="text"
+                id="direccion"
+                formControlName="direccion"
+                placeholder="Ingrese la dirección">
+              @if (f['direccion'].invalid && f['direccion'].touched) {
+                <span class="error-text">Requerido</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="telefono">Teléfono *</label>
+              <input
+                type="text"
+                id="telefono"
+                formControlName="telefono"
+                placeholder="Ingrese el teléfono">
+              @if (f['telefono'].invalid && f['telefono'].touched) {
+                <span class="error-text">Requerido</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="contrasena">Contraseña {{ modoEdicion() ? '(dejar en blanco para no cambiar)' : '*' }}</label>
+            <input
+              type="password"
+              id="contrasena"
+              formControlName="contrasena"
+              placeholder="Mínimo 4 caracteres">
+            @if (f['contrasena'].invalid && f['contrasena'].touched && !modoEdicion()) {
+              <span class="error-text">Mínimo 4 caracteres requeridos</span>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()"
+              [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-guardar"
+              [disabled]="clienteForm.invalid || guardando()">
+              {{ botonGuardarTexto }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de confirmación para eliminar -->
+  @if (mostrarModalEliminar()) {
+    <div class="modal-overlay" (click)="cerrarModalOverlay($event)">
+      <div class="modal-confirm">
+        <div class="modal-confirm-content">
+          <div class="modal-confirm-icon">
+            ⚠️
+          </div>
+          <h3>Confirmar eliminación</h3>
+          <p>¿Está seguro de eliminar este registro?</p>
+          <div class="modal-confirm-actions">
+            <button
+              class="btn-cancelar"
+              (click)="cerrarModalEliminar()"
+              [disabled]="eliminando()">
+              Cancelar
+            </button>
+            <button
+              class="btn-eliminar-confirm"
+              (click)="confirmarEliminar()"
+              [disabled]="eliminando()">
+              {{ eliminando() ? 'Eliminando...' : 'Aceptar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

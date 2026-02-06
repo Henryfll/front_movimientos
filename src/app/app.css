@@ -1,0 +1,100 @@
+/* Estilos Generales de la Aplicación */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f5f5f5;
+}
+
+/* Contenedor Principal */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Navbar Horizontal */
+.navbar-horizontal {
+  background-color: #ffffff;
+  color: #000000;
+  padding: 20px 0;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.app-title {
+  font-size: 2.5rem;
+  font-weight: bold;
+  letter-spacing: 4px;
+  margin: 0;
+  color: #000000;
+}
+
+/* Cuerpo de la App */
+.app-body {
+  display: flex;
+  flex: 1;
+  margin-top: 80px;
+}
+
+/* Navbar Vertical */
+.navbar-vertical {
+  width: 250px;
+  background-color: #ffffff;
+  min-height: calc(100vh - 80px);
+  position: fixed;
+  top: 80px;
+  left: 0;
+  bottom: 0;
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.1);
+  border-right: 1px solid #e0e0e0;
+}
+
+.nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.nav-item {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.nav-link {
+  display: block;
+  padding: 15px 20px;
+  color: #000000;
+  text-decoration: none;
+  font-size: 1rem;
+  transition: background-color 0.3s ease;
+  font-weight: 500;
+}
+
+.nav-link:hover {
+  background-color: #f5f5f5;
+}
+
+.nav-link.active {
+  background-color: #e8eaf6;
+  border-left: 4px solid #000000;
+  color: #000000;
+}
+
+/* Área Principal de Contenido */
+.main-content {
+  flex: 1;
+  margin-left: 250px;
+  padding: 30px;
+  background-color: #fafafa;
+  min-height: calc(100vh - 80px);
+}

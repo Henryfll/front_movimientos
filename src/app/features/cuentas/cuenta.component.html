@@ -1,0 +1,212 @@
+<div class="cuentas-container" (keydown)="handleKeydown($event)">
+  <div class="page-header">
+    <h1>Cuentas</h1>
+  </div>
+
+  @if (loadingCliente()) {
+    <div class="loading">
+      <p>Cargando datos del cliente...</p>
+    </div>
+  }
+
+  @if (errorCliente()) {
+    <div class="error">
+      <p>{{ errorCliente() }}</p>
+    </div>
+  }
+
+  @if (!loadingCliente() && !errorCliente() && cliente()) {
+    <div class="cliente-info-card">
+      <div class="cliente-info-header">
+        <h2>Información del Cliente</h2>
+      </div>
+      <div class="cliente-info-content">
+        <div class="info-item">
+          <span class="info-label">Nombre Completo</span>
+          <span class="info-value">{{ getNombreCompleto() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Número de Identificación</span>
+          <span class="info-value">{{ getIdentificacion() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Teléfono</span>
+          <span class="info-value">{{ getTelefono() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Cuentas -->
+    <div class="cuentas-section">
+      <div class="section-header">
+        <h2>Cuentas Asociadas</h2>
+        <button class="btn-nuevo" (click)="abrirModal()">Nuevo</button>
+      </div>
+
+      @if (getLoadingCuentas()) {
+        <div class="loading">
+          <p>Cargando cuentas...</p>
+        </div>
+      }
+
+      @if (getErrorCuentas()) {
+        <div class="error">
+          <p>{{ getErrorCuentas() }}</p>
+        </div>
+      }
+
+      @if (!getLoadingCuentas() && !getErrorCuentas()) {
+        @if (tieneCuentas()) {
+          <table class="cuentas-table">
+            <thead>
+              <tr>
+                <th>Número de Cuenta</th>
+                <th>Tipo</th>
+                <th>Saldo Inicial</th>
+                <th>Saldo Actual</th>
+                <th>Estado</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cuenta of getCuentas(); track cuenta.numeroCuenta) {
+                <tr>
+                  <td>{{ cuenta.numeroCuenta }}</td>
+                  <td>{{ cuenta.tipoCuenta }}</td>
+                  <td>{{ cuenta.saldoInicial | currency }}</td>
+                  <td>{{ cuenta.saldo | currency }}</td>
+                  <td>
+                    <span [class]="'estado-badge ' + (cuenta.estado ? 'estado-activo' : 'estado-inactivo')">
+                      {{ cuenta.estado ? 'Activa' : 'Inactiva' }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <button class="btn-movimientos" (click)="navegarAMovimientos(cuenta.numeroCuenta)" title="Movimientos">
+                      Movimientos
+                    </button>
+                    <button class="btn-eliminar" (click)="abrirModalEliminar(cuenta.numeroCuenta)" title="Eliminar">
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="no-data">No hay cuentas asociadas</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="no-data-message">
+            <p>No hay cuentas asociadas a este cliente.</p>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Modal para nueva cuenta -->
+  @if (mostrarModal()) {
+    <div class="modal-overlay" (click)="cerrarModalOverlay($event)">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Nueva Cuenta</h2>
+          <button class="btn-cerrar" (click)="cerrarModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="cuentaForm" (ngSubmit)="guardarCuenta()">
+          @if (mensajeErrorFormulario()) {
+            <div class="error-form">
+              <p>{{ mensajeErrorFormulario() }}</p>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="numeroCuenta">Número de Cuenta *</label>
+            <input
+              type="text"
+              id="numeroCuenta"
+              formControlName="numeroCuenta"
+              placeholder="Ingrese el número de cuenta">
+            @if (f['numeroCuenta'].invalid && f['numeroCuenta'].touched) {
+              <span class="error-text">Requerido</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="tipoCuenta">Tipo de Cuenta *</label>
+            <select id="tipoCuenta" formControlName="tipoCuenta">
+              <option value="">Seleccione...</option>
+              <option value="AHORROS">AHORROS</option>
+              <option value="CORRIENTE">CORRIENTE</option>
+            </select>
+            @if (f['tipoCuenta'].invalid && f['tipoCuenta'].touched) {
+              <span class="error-text">Requerido</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="saldoInicial">Saldo Inicial *</label>
+            <input
+              type="number"
+              id="saldoInicial"
+              formControlName="saldoInicial"
+              placeholder="Ingrese el saldo inicial"
+              min="0"
+              step="0.01">
+            @if (f['saldoInicial'].invalid && f['saldoInicial'].touched) {
+              <span class="error-text">Debe ser un número mayor o igual a cero</span>
+            }
+          </div>
+
+          <input type="hidden" formControlName="clienteId">
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn-cancelar"
+              (click)="cerrarModal()"
+              [disabled]="guardando()">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn-guardar"
+              [disabled]="cuentaForm.invalid || guardando()">
+              {{ botonGuardarTexto }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de confirmación para eliminar -->
+  @if (mostrarModalEliminar()) {
+    <div class="modal-overlay" (click)="cerrarModalOverlay($event)">
+      <div class="modal-confirm">
+        <div class="modal-confirm-content">
+          <div class="modal-confirm-icon">
+            ⚠️
+          </div>
+          <h3>Confirmar eliminación</h3>
+          <p>¿Está seguro de eliminar este registro?</p>
+          <div class="modal-confirm-actions">
+            <button
+              class="btn-cancelar"
+              (click)="cerrarModalEliminar()"
+              [disabled]="eliminando()">
+              Cancelar
+            </button>
+            <button
+              class="btn-eliminar-confirm"
+              (click)="confirmarEliminar()"
+              [disabled]="eliminando()">
+              {{ eliminando() ? 'Eliminando...' : 'Aceptar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

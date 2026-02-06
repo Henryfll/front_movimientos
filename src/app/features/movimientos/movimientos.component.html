@@ -1,0 +1,210 @@
+<div class="movimientos-container">
+  <div class="page-header">
+    <h1>Movimientos</h1>
+  </div>
+
+  <!-- Loading de cuenta -->
+  @if (loadingCuenta()) {
+    <div class="loading">
+      <p>Cargando datos de la cuenta...</p>
+    </div>
+  }
+
+  <!-- Error de cuenta -->
+  @if (errorCuenta()) {
+    <div class="error">
+      <p>{{ errorCuenta() }}</p>
+    </div>
+  }
+
+  <!-- Info de la cuenta -->
+  @if (!loadingCuenta() && !errorCuenta() && cuenta()) {
+    <div class="cuenta-info-card">
+      <div class="cuenta-info-header">
+        <h2>Información de la Cuenta</h2>
+      </div>
+      <div class="cuenta-info-content">
+        <div class="info-item">
+          <span class="info-label">Número de Cuenta</span>
+          <span class="info-value">{{ getNumeroCuenta() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Tipo de Cuenta</span>
+          <span class="info-value">{{ getTipoCuenta() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Saldo Actual</span>
+          <span class="info-value">{{ getSaldo() | currency }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Estado</span>
+          <span class="info-value" [class.activo]="getEstado()" [class.inactivo]="!getEstado()">
+            {{ getEstado() ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Cliente</span>
+          <span class="info-value">{{ getClienteNombre() }}</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Sección de Movimientos -->
+    <div class="movimientos-section">
+      <div class="section-header">
+        <h3>Historial de Movimientos</h3>
+        <button class="btn-nuevo" (click)="abrirModal()">
+          + Nuevo
+        </button>
+      </div>
+
+      <!-- Loading de movimientos -->
+      @if (loadingMovimientos()) {
+        <div class="loading">
+          <p>Cargando movimientos...</p>
+        </div>
+      }
+
+      <!-- Error de movimientos -->
+      @if (errorMovimientos()) {
+        <div class="error">
+          <p>{{ errorMovimientos() }}</p>
+        </div>
+      }
+
+      <!-- Tabla de movimientos -->
+      @if (!loadingMovimientos() && !errorMovimientos()) {
+        @if (tieneMovimientos()) {
+          <table class="movimientos-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo de Movimiento</th>
+                <th>Valor</th>
+                <th>Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movimiento of getMovimientos(); track movimiento.id) {
+                <tr [class.entrada]="esMovimientoEntrada(movimiento.tipoMovimiento || '')" [class.salida]="!esMovimientoEntrada(movimiento.tipoMovimiento || '')">
+                  <td>{{ movimiento.fecha | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td>
+                    <span class="tipo-badge" [class.entrada]="esMovimientoEntrada(movimiento.tipoMovimiento || '')" [class.salida]="!esMovimientoEntrada(movimiento.tipoMovimiento || '')">
+                      {{ movimiento.tipoMovimiento }}
+                    </span>
+                  </td>
+                  <td [class.valor-positivo]="esMovimientoEntrada(movimiento.tipoMovimiento || '')" [class.valor-negativo]="!esMovimientoEntrada(movimiento.tipoMovimiento || '')">
+                    {{ esMovimientoEntrada(movimiento.tipoMovimiento || '') ? '+' : '' }}{{ movimiento.valor | currency }}
+                  </td>
+                  <td>{{ movimiento.saldo | currency }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="no-movimientos">
+            <p>No hay movimientos registrados para esta cuenta.</p>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Modal para nuevo movimiento -->
+  @if (mostrarModal()) {
+    <div class="modal-overlay" (click)="cerrarModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Registrar Nuevo Movimiento</h3>
+          <button class="btn-cerrar" (click)="cerrarModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="movimientoForm" (ngSubmit)="guardarMovimiento()">
+          <div class="modal-body">
+            <!-- Mensaje de éxito -->
+            @if (exitoGuardar()) {
+              <div class="exito-mensaje">
+                {{ exitoGuardar() }}
+              </div>
+            }
+
+            <!-- Mensaje de error -->
+            @if (errorGuardar()) {
+              <div class="error-mensaje">
+                {{ errorGuardar() }}
+              </div>
+            }
+
+            <!-- Número de Cuenta -->
+            <div class="form-group">
+              <label for="numeroCuenta">Número de Cuenta</label>
+              <input
+                type="text"
+                id="numeroCuenta"
+                formControlName="numeroCuenta"
+                [class.error]="numeroCuentaControl?.invalid && numeroCuentaControl?.touched"
+              >
+              @if (numeroCuentaControl?.invalid && numeroCuentaControl?.touched) {
+                <span class="error-texto">El número de cuenta es requerido.</span>
+              }
+            </div>
+
+            <!-- Tipo de Movimiento -->
+            <div class="form-group">
+              <label for="tipoMovimiento">Tipo de Movimiento</label>
+              <select
+                id="tipoMovimiento"
+                formControlName="tipoMovimiento"
+                [class.error]="tipoMovimientoControl?.invalid && tipoMovimientoControl?.touched"
+              >
+                <option value="">Seleccionar tipo</option>
+                <option value="CREDITO">CRÉDITO</option>
+                <option value="DEBITO">DÉBITO</option>
+              </select>
+              @if (tipoMovimientoControl?.invalid && tipoMovimientoControl?.touched) {
+                <span class="error-texto">El tipo de movimiento es requerido.</span>
+              }
+            </div>
+
+            <!-- Valor -->
+            <div class="form-group">
+              <label for="valor">Valor</label>
+              <input
+                type="number"
+                id="valor"
+                formControlName="valor"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                [class.error]="valorControl?.invalid && valorControl?.touched"
+              >
+              @if (valorControl?.invalid && valorControl?.touched) {
+                <span class="error-texto">
+                  @if (valorControl?.errors?.['required']) {
+                    El valor es requerido.
+                  } @else if (valorControl?.errors?.['min']) {
+                    El valor debe ser mayor a cero.
+                  }
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-cancelar" (click)="cerrarModal()" [disabled]="loadingGuardar()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-guardar" [disabled]="loadingGuardar() || movimientoForm.invalid">
+              @if (loadingGuardar()) {
+                Guardando...
+              } @else {
+                Guardar
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

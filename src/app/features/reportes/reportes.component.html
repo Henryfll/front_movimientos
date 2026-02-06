@@ -1,0 +1,202 @@
+<div class="reportes-container">
+  <div class="page-header">
+    <h1>Reporte de Cliente</h1>
+  </div>
+
+  <!-- Loading del cliente -->
+  @if (getLoadingCliente()) {
+    <div class="loading">
+      <p>Cargando datos del cliente...</p>
+    </div>
+  }
+
+  <!-- Error del cliente -->
+  @if (getErrorCliente()) {
+    <div class="error">
+      <p>{{ getErrorCliente() }}</p>
+    </div>
+  }
+
+  <!-- Datos del cliente -->
+  @if (!getLoadingCliente() && !getErrorCliente() && cliente()) {
+    <div class="cliente-info-card">
+      <div class="cliente-info-header">
+        <h2>Información del Cliente</h2>
+      </div>
+      <div class="cliente-info-content">
+        <div class="info-item">
+          <span class="info-label">Nombre</span>
+          <span class="info-value">{{ getNombre() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Identificación</span>
+          <span class="info-value">{{ getIdentificacion() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Género</span>
+          <span class="info-value">{{ getGenero() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Edad</span>
+          <span class="info-value">{{ getEdad() }} años</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Teléfono</span>
+          <span class="info-value">{{ getTelefono() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Dirección</span>
+          <span class="info-value">{{ getDireccion() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Estado</span>
+          <span class="info-value" [class.activo]="getEstado()" [class.inactivo]="!getEstado()">
+            {{ getEstado() ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario de fechas -->
+    <div class="filtros-section">
+      <h3>Consultar Movimientos por Fecha</h3>
+      <div class="filtros-form">
+        <div class="form-group">
+          <label for="fechaInicio">Fecha Inicio</label>
+          <input
+            type="date"
+            id="fechaInicio"
+            [(ngModel)]="fechaInicio"
+          >
+        </div>
+        <div class="form-group">
+          <label for="fechaFin">Fecha Fin</label>
+          <input
+            type="date"
+            id="fechaFin"
+            [(ngModel)]="fechaFin"
+          >
+        </div>
+        <button class="btn-consultar" (click)="consultarReporte()" [disabled]="getLoadingReporte()">
+          {{ getLoadingReporte() ? 'Consultando...' : 'Consultar' }}
+        </button>
+        <button class="btn-pdf" (click)="descargarPdf()" [disabled]="getLoadingPdf()">
+          {{ getLoadingPdf() ? 'Descargando...' : 'Descargar Reporte' }}
+        </button>
+      </div>
+      @if (getErrorPdf()) {
+        <div class="error-pdf">
+          <p>{{ getErrorPdf() }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- Loading del reporte -->
+    @if (getLoadingReporte()) {
+      <div class="loading">
+        <p>Generando reporte...</p>
+      </div>
+    }
+
+    <!-- Error del reporte -->
+    @if (getErrorReporte()) {
+      <div class="error">
+        <p>{{ getErrorReporte() }}</p>
+      </div>
+    }
+
+    <!-- Reporte -->
+    @if (!getLoadingReporte() && !getErrorReporte() && tieneReporte() && reporte()) {
+      @if (reporte()?.cuentas?.length) {
+        <div class="reporte-section">
+          <div class="reporte-header">
+            <h3>Reporte del {{ reporte()?.fechaInicio }} al {{ reporte()?.fechaFin }}</h3>
+          </div>
+
+          <!-- Totales generales -->
+          <div class="totales-generales">
+            <h4>Resumen General</h4>
+            <div class="totales-grid">
+              <div class="total-item">
+                <span class="total-label">Total Créditos</span>
+                <span class="total-valor positivo">{{ reporte()?.totalesGenerales?.totalCreditos | currency }}</span>
+              </div>
+              <div class="total-item">
+                <span class="total-label">Total Débitos</span>
+                <span class="total-valor negativo">{{ reporte()?.totalesGenerales?.totalDebitos | currency }}</span>
+              </div>
+              <div class="total-item">
+                <span class="total-label">Total Movimientos</span>
+                <span class="total-valor">{{ reporte()?.totalesGenerales?.numeroTotalMovimientos }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cuentas y movimientos -->
+          @for (cuenta of reporte()?.cuentas; track cuenta.numeroCuenta) {
+            <div class="cuenta-card">
+              <div class="cuenta-header">
+                <h4>Cuenta: {{ cuenta.numeroCuenta }} - {{ cuenta.tipoCuenta }}</h4>
+              </div>
+              <div class="cuenta-info">
+                <div class="cuenta-detail">
+                  <span>Saldo Inicial:</span>
+                  <span>{{ cuenta.saldoInicial | currency }}</span>
+                </div>
+                <div class="cuenta-detail">
+                  <span>Saldo Actual:</span>
+                  <span>{{ cuenta.saldo | currency }}</span>
+                </div>
+                <div class="cuenta-detail">
+                  <span>Créditos:</span>
+                  <span class="positivo">{{ cuenta.totalCreditos | currency }}</span>
+                </div>
+                <div class="cuenta-detail">
+                  <span>Débios:</span>
+                  <span class="negativo">{{ cuenta.totalDebitos | currency }}</span>
+                </div>
+              </div>
+
+              @if (cuenta.movimientos && cuenta.movimientos.length > 0) {
+                <table class="movimientos-table">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Tipo Movimiento</th>
+                      <th>Valor</th>
+                      <th>Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (mov of cuenta.movimientos; track mov.id) {
+                      <tr [class.entrada]="esCredito(mov.tipoMovimiento)" [class.salida]="!esCredito(mov.tipoMovimiento)">
+                        <td>{{ formatearFechaVista(mov.fecha) }}</td>
+                        <td>
+                          <span class="tipo-badge" [class.entrada]="esCredito(mov.tipoMovimiento)" [class.salida]="!esCredito(mov.tipoMovimiento)">
+                            {{ mov.tipoMovimiento }}
+                          </span>
+                        </td>
+                        <td [class.valor-positivo]="esCredito(mov.tipoMovimiento)" [class.valor-negativo]="!esCredito(mov.tipoMovimiento)">
+                          {{ esCredito(mov.tipoMovimiento) ? '+' : '' }}{{ mov.valor | currency }}
+                        </td>
+                        <td>{{ mov.saldo | currency }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="no-movimientos">
+                  <p>No hay movimientos para esta cuenta en el rango de fechas seleccionado.</p>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="no-movimientos">
+          <p>No se encontraron cuentas con movimientos en el rango de fechas seleccionado.</p>
+        </div>
+      }
+    }
+  }
+</div>
